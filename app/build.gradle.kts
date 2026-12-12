@@ -38,9 +38,32 @@ android {
 }
 
 dependencies {
+
+
+        // Retrofit: peticions HTTP
+        implementation("com.squareup.retrofit2:retrofit:2.11.0")
+
+        // Gson: conversió de JSON a Kotlin
+        implementation(
+            "com.squareup.retrofit2:converter-gson:2.11.0"
+        )
+
+        // Coil: carregar imatges amb Compose
+        implementation("io.coil-kt:coil-compose:2.7.0")
+
+        // Coil: mostrar GIF animats
+        implementation("io.coil-kt:coil-gif:2.7.0")
+
+        // ViewModel per a Compose
+        implementation(
+            "androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7"
+        )
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.compose.material:material-icons-extended")
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)

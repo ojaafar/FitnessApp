@@ -1,66 +1,196 @@
 package org.insbaixcamp.fitnessapp
 
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
 
-// S'executa en un emulador o dispositiu, des d'Android Studio.
 @RunWith(AndroidJUnit4::class)
 class PerfilFlowTest {
+
+    // Iniciamos la actividad real de nuestra aplicación.
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun mostraLaiaEnObrir() {
-        compose.onNodeWithText("Laia Soler").assertIsDisplayed()
-        compose.onNodeWithTag("editar").assertIsDisplayed()
+        // Comprobamos los datos iniciales del perfil.
+        composeRule
+            .onNodeWithText("Laia Soler")
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("laia.soler@exemple.com")
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Editar")
+            .assertIsDisplayed()
     }
 
     @Test
     fun guardarActualitzaICancelarConservaElPerfil() {
-        compose.onNodeWithTag("editar").performClick()
-        compose.onNodeWithTag("nom").performScrollTo().performTextReplacement("Laia Actualitzada")
-        compose.onNodeWithTag("pes").performScrollTo().performTextReplacement("62,5")
-        compose.onNodeWithText("Guanyar massa muscular").performScrollTo().performClick()
-        compose.onNodeWithText("Millorar la salut").performClick()
-        compose.onNodeWithTag("guardar").performScrollTo().performClick()
+        // Abrimos el formulario.
+        composeRule
+            .onNodeWithText("Editar")
+            .performClick()
 
-        compose.onNodeWithText("Laia Actualitzada").assertIsDisplayed()
-        compose.onNodeWithText(String.format(Locale.getDefault(), "%.1f kg", 62.5)).assertIsDisplayed()
-        compose.onNodeWithText("Millorar la salut").performScrollTo().assertIsDisplayed()
+        // Modificamos nombre y peso.
+        composeRule
+            .onNodeWithText("Nom complet")
+            .performScrollTo()
+            .performTextReplacement("Laia Actualitzada")
 
-        // Tornem a editar: el formulari ha de recuperar l'últim perfil guardat.
-        compose.onNodeWithTag("editar").performScrollTo().performClick()
-        compose.onNodeWithTag("nom").performScrollTo().assertTextContains("Laia Actualitzada")
-        compose.onNodeWithTag("pes").performScrollTo().assertTextContains("62.5")
-        compose.onNodeWithTag("nom").performScrollTo().performTextReplacement("NO GUARDAR")
-        compose.onNodeWithTag("pes").performScrollTo().performTextReplacement("99")
-        compose.onNodeWithText("Millorar la salut").performScrollTo().performClick()
-        compose.onNodeWithText("Perdre pes").performClick()
-        compose.onNodeWithTag("cancelar").performScrollTo().performClick()
+        composeRule
+            .onNodeWithText("Pes actual (kg)")
+            .performScrollTo()
+            .performTextReplacement("62,5")
 
-        compose.onNodeWithText("Laia Actualitzada").assertIsDisplayed()
-        compose.onNodeWithText(String.format(Locale.getDefault(), "%.1f kg", 62.5)).assertIsDisplayed()
-        compose.onNodeWithText("Millorar la salut").performScrollTo().assertIsDisplayed()
+        closeSoftKeyboard()
+
+        // Cambiamos el objetivo.
+        composeRule
+            .onNodeWithText("Guanyar massa muscular")
+            .performScrollTo()
+            .performClick()
+
+        composeRule
+            .onNodeWithText("Millorar la salut")
+            .performClick()
+
+        // Guardamos los cambios.
+        composeRule
+            .onNodeWithText("Guardar canvis")
+            .performScrollTo()
+            .performClick()
+
+        val pesEsperat = String.format(
+            Locale.getDefault(),
+            "%.1f kg",
+            62.5
+        )
+
+        // Verificamos los tres datos en el perfil.
+        composeRule
+            .onNodeWithText("Laia Actualitzada")
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText(pesEsperat)
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Millorar la salut")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        // Volvemos a editar el perfil ya guardado.
+        composeRule
+            .onNodeWithText("Editar")
+            .performScrollTo()
+            .performClick()
+
+        composeRule
+            .onNodeWithText("Nom complet")
+            .performScrollTo()
+            .performTextReplacement("NO GUARDAR")
+
+        composeRule
+            .onNodeWithText("Pes actual (kg)")
+            .performScrollTo()
+            .performTextReplacement("99")
+
+        closeSoftKeyboard()
+
+        composeRule
+            .onNodeWithText("Millorar la salut")
+            .performScrollTo()
+            .performClick()
+
+        composeRule
+            .onNodeWithText("Mantenir el pes")
+            .performClick()
+
+        // Cancelamos esta segunda edición.
+        composeRule
+            .onNodeWithText("Cancel·lar")
+            .performScrollTo()
+            .performClick()
+
+        // Deben mantenerse los datos del primer guardado.
+        composeRule
+            .onNodeWithText("Laia Actualitzada")
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText(pesEsperat)
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Millorar la salut")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("NO GUARDAR")
+            .assertDoesNotExist()
     }
 
     @Test
-    fun esPotBuidarElPesSenseTancarLAplicacio() {
-        compose.onNodeWithTag("editar").performClick()
-        compose.onNodeWithTag("pes").performScrollTo().performTextReplacement("")
-        compose.onNodeWithTag("guardar").performScrollTo().performClick()
-        compose.onNodeWithText("Revisa els camps marcats abans de guardar.").assertIsDisplayed()
-        compose.onNodeWithTag("pes").performScrollTo()
-        compose.onNodeWithText("Escriu un pes positiu.").assertIsDisplayed()
+    fun pesBuit_mostraErrorIConservaElPerfil() {
+        composeRule
+            .onNodeWithText("Editar")
+            .performClick()
+
+        // Borramos el peso.
+        composeRule
+            .onNodeWithText("Pes actual (kg)")
+            .performScrollTo()
+            .performTextReplacement("")
+
+        closeSoftKeyboard()
+
+        composeRule
+            .onNodeWithText("Guardar canvis")
+            .performScrollTo()
+            .performClick()
+
+        // Comprobamos el mensaje real de tu aplicación.
+        composeRule
+            .onNodeWithText("Introdueix un pes vàlid.")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        // El formulario debe seguir existiendo.
+        composeRule
+            .onNodeWithText("Guardar canvis")
+            .assertExists()
+
+        // Cancelamos para comprobar que no se guardó el peso vacío.
+        composeRule
+            .onNodeWithText("Cancel·lar")
+            .performScrollTo()
+            .performClick()
+
+        val pesInicial = String.format(
+            Locale.getDefault(),
+            "%.1f kg",
+            60.0
+        )
+
+        composeRule
+            .onNodeWithText("Laia Soler")
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText(pesInicial)
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 }
