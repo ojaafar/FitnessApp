@@ -1,0 +1,165 @@
+name: FitnessApp CI
+
+# Se ejecuta al subir cambios y también permite iniciarlo manualmente.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Estos dos primeros jobs no tienen dependencias:
+  # GitHub puede ejecutarlos en paralelo.
+  unit_tests:
+    name: Proves unitàries
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Descarregar el projecte
+        uses: actions/checkout@v6
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Donar permisos a Gradle
+        run: chmod +x gradlew
+
+      - name: Executar proves unitàries
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Publicar informes de les proves
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-tests-unitaris
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+
+  android_lint:
+    name: Android Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Descarregar el projecte
+        uses: actions/checkout@v6
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Donar permisos a Gradle
+        run: chmod +x gradlew
+
+      - name: Analitzar el codi amb Android Lint
+        run: ./gradlew :app:lintDebug --stacktrace
+
+      # Conservamos los informes aunque Lint encuentre errores.
+      - name: Publicar informes de Lint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-android-lint
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: warn
+
+  integration_tests:
+    name: Proves d'integració
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    # Solo comienza si ambos jobs anteriores han terminado correctamente.
+    needs: [unit_tests, android_lint]
+
+    steps:
+      - name: Descarregar el projecte
+        uses: actions/checkout@v6
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Donar permisos a Gradle
+        run: chmod +x gradlew
+
+      - name: Habilitar acceleració de l'emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Executar proves en un emulador Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+
+      - name: Publicar informes de les proves instrumentades
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-tests-integracio
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+
+  build_apk:
+    name: Generar APK Debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Solo se genera el APK si pasan las pruebas de integración.
+    needs: integration_tests
+
+    steps:
+      - name: Descarregar el projecte
+        uses: actions/checkout@v6
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Donar permisos a Gradle
+        run: chmod +x gradlew
+
+      - name: Compilar APK Debug
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Publicar APK descarregable
+        uses: actions/upload-artifact@v4
+        with:
+          name: FitnessApp-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
