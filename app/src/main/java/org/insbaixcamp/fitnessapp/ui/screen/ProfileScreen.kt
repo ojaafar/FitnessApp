@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -15,7 +16,6 @@ import org.insbaixcamp.fitnessapp.ui.components.AvatarPerfil
 import org.insbaixcamp.fitnessapp.ui.components.DadaPerfil
 import org.insbaixcamp.fitnessapp.ui.components.TargetaPerfil
 import java.util.Calendar
-import java.util.Locale
 
 @Composable
 fun ProfileScreen(
@@ -31,6 +31,9 @@ fun ProfileScreen(
     fotoUri: String?,
     editar: () -> Unit
 ) {
+    // Compose observa los cambios de configuración del idioma.
+    val locale = LocalConfiguration.current.locales[0]
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -38,7 +41,6 @@ fun ProfileScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -54,7 +56,6 @@ fun ProfileScreen(
                 Text("Editar")
             }
         }
-
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -80,7 +81,6 @@ fun ProfileScreen(
                 textAlign = TextAlign.Center
             )
         }
-
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -113,7 +113,7 @@ fun ProfileScreen(
                 DadaPerfil(
                     etiqueta = "Pes",
                     valor = String.format(
-                        Locale.getDefault(),
+                        locale,
                         "%.1f kg",
                         pes
                     ),
@@ -135,7 +135,7 @@ fun ProfileScreen(
         TargetaPerfil(
             titol = "Pes objectiu",
             valor = String.format(
-                Locale.getDefault(),
+                locale,
                 "%.1f kg",
                 pesObjectiu
             )
@@ -143,9 +143,7 @@ fun ProfileScreen(
     }
 }
 
-
 fun calcularEdat(dataNaixement: String): Int? {
-
     val parts = dataNaixement.trim().split("/")
 
     if (parts.size != 3) return null
@@ -164,7 +162,6 @@ fun calcularEdat(dataNaixement: String): Int? {
         set(any, mes - 1, dia)
     }
 
-
     try {
         if (naixement.timeInMillis > avui.timeInMillis) {
             return null
@@ -177,7 +174,6 @@ fun calcularEdat(dataNaixement: String): Int? {
 
     val mesActual = avui.get(Calendar.MONTH) + 1
     val diaActual = avui.get(Calendar.DAY_OF_MONTH)
-
 
     if (mesActual < mes || (mesActual == mes && diaActual < dia)) {
         edat--

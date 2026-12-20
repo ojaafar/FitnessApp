@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -16,8 +18,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.insbaixcamp.fitnessapp.tools.CalcularIMC
 import org.insbaixcamp.fitnessapp.ui.theme.FitnessAppTheme
-import java.util.Locale
-import androidx.compose.ui.platform.testTag
 
 data class RegistrePes(
     val data: String,
@@ -31,9 +31,13 @@ fun WeightTrackingScreen(
     alçada: Int,
     onPesActualitzat: (Double) -> Unit = {}
 ) {
+    // Compose observa los cambios de configuración del idioma.
+    val locale = LocalConfiguration.current.locales[0]
+
     val imc = CalcularIMC.calcularIMC(pesActual, alçada)
 
     var nouPesInput by remember { mutableStateOf("") }
+
     var historial by remember {
         mutableStateOf(
             listOf(
@@ -57,7 +61,7 @@ fun WeightTrackingScreen(
             fontWeight = FontWeight.Bold
         )
 
-        // Resum Targetes
+        // Targetes de resum.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -80,9 +84,11 @@ fun WeightTrackingScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
+
                     Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
-                        text = String.format(Locale.getDefault(), "%.1f kg", pesActual),
+                        text = String.format(locale, "%.1f kg", pesActual),
                         modifier = Modifier.testTag("current_weight"),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
@@ -109,9 +115,11 @@ fun WeightTrackingScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
+
                     Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
-                        text = String.format(Locale.getDefault(), "%.1f kg", pesObjectiu),
+                        text = String.format(locale, "%.1f kg", pesObjectiu),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -137,9 +145,11 @@ fun WeightTrackingScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
+
                     Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
-                        text = String.format(Locale.getDefault(), "%.1f", imc),
+                        text = String.format(locale, "%.1f", imc),
                         modifier = Modifier.testTag("bmi_value"),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
@@ -149,7 +159,7 @@ fun WeightTrackingScreen(
             }
         }
 
-        // Formulari per afegir pes
+        // Formulari per afegir pes.
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp)
@@ -208,7 +218,7 @@ fun WeightTrackingScreen(
             }
         }
 
-        // Historial de pes
+        // Historial de pes.
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp)
@@ -246,9 +256,10 @@ fun WeightTrackingScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+
                             Text(
                                 text = String.format(
-                                    Locale.getDefault(),
+                                    locale,
                                     "%.1f kg",
                                     registre.pes
                                 ),
@@ -257,6 +268,7 @@ fun WeightTrackingScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+
                         HorizontalDivider()
                     }
                 }
